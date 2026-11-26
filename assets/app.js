@@ -39,6 +39,12 @@ const PRODUCTS = [
 
 const HISTORY_LIMIT = 5;
 
+/** 站点自身的名称，与产品列表解耦：新增内核不需要改这里。 */
+const SITE = {
+  name: "服务端构建站",
+  title: "Minecraft 服务端构建站 — 最新构建下载",
+};
+
 const ICONS = {
   sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/>',
   leaf: '<path d="M4 20c0-8 5-13 16-15 1 11-4 16-12 16"/><path d="M4 20c3-4 7-6 11-7"/>',
@@ -79,6 +85,11 @@ startTerminal();
 /* ---------- 骨架 ---------- */
 
 function renderShell() {
+  document.title = SITE.title;
+  for (const node of document.querySelectorAll("[data-site-name]")) {
+    node.textContent = SITE.name;
+  }
+
   cardsRoot.replaceChildren(
     ...PRODUCTS.map((product) => {
       const card = el("a", {
