@@ -1,22 +1,28 @@
 /**
- * 新增产品只需在这里加一条：id 用作锚点，repo 决定 Releases 数据源，
- * accent / accentInk 控制该产品的主题色，页面其余部分会自动生成。
+ * 新增产品只需在 PRODUCTS 里加一条：id 用作锚点，repo 决定 Releases 数据源，
+ * accent / accentInk 控制主题色，其余界面全部自动生成。
  */
 const PRODUCTS = [
   {
     id: "lumina",
-    label: "产品 01",
+    code: "01",
     name: "Lumina",
     repo: "glghappy/Lumina",
-    tagline: "为大型生技服务器设计的新一代多线程服务端",
-    desc: "以区域并行为前提重新设计调度，目标是让大型红石与生技场景稳定跑在多线程之上，而不是把单线程的瓶颈平移到另一条线程。",
+    tagline: "为大型生技服务器设计的多线程服务端",
+    desc: "以区域并行为前提重新设计调度，让大型红石与生技场景真正跑在多线程上，而不是把单线程的瓶颈平移到另一条线程。",
     tags: ["多线程", "大型生技", "26.3"],
-    accent: "#f5c26b",
-    accentInk: "#241705",
+    accent: "#f6c46a",
+    accentInk: "#2a1c06",
+    features: [
+      { icon: "cpu", title: "区域并行调度", desc: "以区块区域为单位分配 tick，红石与实体不再共用一个主线程。" },
+      { icon: "activity", title: "生技场景优先", desc: "针对高频实体、漏斗与红石链路调优，压测下保持稳定 tick。" },
+      { icon: "plug", title: "插件生态兼容", desc: "沿用 Bukkit / Spigot / Paper 插件接口，迁移成本低。" },
+      { icon: "zap", title: "低开销网络层", desc: "减少主线程上的包处理开销，玩家密集时延迟更平滑。" },
+    ],
   },
   {
     id: "petio",
-    label: "产品 02",
+    code: "02",
     name: "Petio",
     repo: "glghappy/Petio",
     tagline: "Folia 下游：把区域化内核真正可用的链路接回去",
@@ -24,117 +30,165 @@ const PRODUCTS = [
     tags: ["Folia 下游", "区域线程", "26.3"],
     accent: "#5fe08f",
     accentInk: "#04210f",
+    features: [
+      { icon: "git", title: "跟随 Folia 上游", desc: "每次上游更新都在同一套补丁流水线上重建，不做分叉漂移。" },
+      { icon: "terminal", title: "恢复区域安全命令", desc: "/function、/item、/loot、/tag 等 11 条命令按区域线程正确执行。" },
+      { icon: "layers", title: "数据包维度修复", desc: "保留数据包自定义维度的世界设置，不再被默认值覆盖。" },
+      { icon: "map", title: "探索地图修复", desc: "改用线程安全的 structure reference，制图师与宝藏地图不再抛异常。" },
+    ],
   },
 ];
 
 const HISTORY_LIMIT = 5;
 
-const navProducts = document.getElementById("nav-products");
-const heroActions = document.getElementById("hero-actions");
-const pickers = document.getElementById("pickers");
+const ICONS = {
+  cpu: '<rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
+  activity: '<path d="M3 12h3.5l2.5-7 4 14 2.5-7H21"/>',
+  plug: '<path d="M9 3v6M15 3v6"/><path d="M6 9h12v3a6 6 0 0 1-6 6 6 6 0 0 1-6-6V9Z"/><path d="M12 18v3"/>',
+  zap: '<path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/>',
+  git: '<circle cx="6" cy="6" r="2.4"/><circle cx="6" cy="18" r="2.4"/><circle cx="18" cy="12" r="2.4"/><path d="M6 8.4v7.2M8.4 6H14a4 4 0 0 1 4 4v0"/>',
+  terminal: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7 9 3 3-3 3M13 15h4"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>',
+  map: '<path d="m9 4-6 2v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/>',
+};
+
+const tabsRoot = document.getElementById("product-tabs");
 const productsRoot = document.getElementById("products");
 const footerLinks = document.getElementById("footer-links");
 
-renderLayout();
+renderShell();
+for (const product of PRODUCTS) loadProduct(product);
+bindHash();
+bindSnippets();
 
-function renderLayout() {
-  navProducts.replaceChildren(
-    ...PRODUCTS.map((product) =>
-      el("a", { href: `#${product.id}` }, [product.name]),
-    ),
-  );
+/* ---------- 骨架 ---------- */
 
-  heroActions.replaceChildren(
+function renderShell() {
+  tabsRoot.replaceChildren(
     ...PRODUCTS.map((product) => {
-      const button = el("a", {
-        class: "btn btn--accent",
-        href: `#${product.id}`,
-      }, [`下载 ${product.name} 构建`]);
-      button.style.setProperty("--accent", product.accent);
-      button.style.setProperty("--accent-ink", product.accentInk);
-      return button;
-    }),
-  );
-
-  pickers.replaceChildren(
-    ...PRODUCTS.map((product) => {
-      const picker = el("a", {
-        class: "picker",
-        href: `#${product.id}`,
+      const tab = el("button", {
+        type: "button",
+        class: "tab",
+        role: "tab",
+        id: `tab-${product.id}`,
+        "aria-selected": "false",
+        "aria-controls": `panel-${product.id}`,
       }, [
-        el("span", { class: "picker__label" }, [product.label]),
-        el("strong", {}, [product.name]),
-        el("span", { class: "picker__desc" }, [product.tagline]),
+        el("span", { class: "tab__dot", "aria-hidden": "true" }),
+        el("span", { class: "tab__text" }, [
+          el("span", { class: "tab__name" }, [
+            product.name,
+            el("span", { class: "tab__code" }, [product.code]),
+          ]),
+          el("span", { class: "tab__tagline" }, [product.tagline]),
+        ]),
+        el("span", { class: "tab__latest" }, ["载入中"]),
       ]);
-      picker.style.setProperty("--accent", product.accent);
-      return picker;
+      tab.style.setProperty("--accent", product.accent);
+      tab.addEventListener("click", () => activate(product.id, true));
+      return tab;
     }),
   );
+
+  productsRoot.replaceChildren(...PRODUCTS.map(buildPanel));
 
   footerLinks.replaceChildren(
     ...PRODUCTS.flatMap((product) => [
-      el("a", { href: githubUrl(product), target: "_blank", rel: "noopener noreferrer" }, [`${product.name} 仓库`]),
+      el("a", { href: githubUrl(product), target: "_blank", rel: "noopener noreferrer" }, [`${product.name} 源码`]),
       el("a", { href: releasesUrl(product), target: "_blank", rel: "noopener noreferrer" }, [`${product.name} Releases`]),
     ]),
   );
 
-  productsRoot.replaceChildren(...PRODUCTS.map(buildProductSection));
-
-  for (const product of PRODUCTS) {
-    loadProduct(product);
-  }
+  const initial = location.hash.replace("#", "");
+  activate(PRODUCTS.some((product) => product.id === initial) ? initial : PRODUCTS[0].id, false);
 }
 
-function buildProductSection(product) {
-  const section = el("section", { id: product.id, class: "product" });
-  section.style.setProperty("--accent", product.accent);
-  section.style.setProperty("--accent-ink", product.accentInk);
+function buildPanel(product) {
+  const panel = el("section", {
+    class: "panel",
+    id: `panel-${product.id}`,
+    role: "tabpanel",
+    "aria-labelledby": `tab-${product.id}`,
+    hidden: "",
+  });
+  panel.style.setProperty("--accent", product.accent);
+  panel.style.setProperty("--accent-ink", product.accentInk);
 
-  const head = el("div", { class: "product__head" }, [
-    el("div", { class: "product__intro" }, [
-      el("p", { class: "product__eyebrow" }, [product.label]),
-      el("h2", {}, [product.name]),
-      el("p", { class: "product__tagline" }, [product.tagline]),
-      el("p", { class: "product__desc" }, [product.desc]),
-      el("ul", { class: "tags" }, product.tags.map((tag) => el("li", {}, [tag]))),
-    ]),
-    el("a", {
-      class: "btn btn--ghost",
-      href: githubUrl(product),
-      target: "_blank",
-      rel: "noopener noreferrer",
-    }, ["查看仓库"]),
-  ]);
-
-  const latest = el("div", { class: "latest", "aria-live": "polite" }, [
-    el("div", { class: "skeleton skeleton--card" }),
-  ]);
+  const latest = el("div", { "aria-live": "polite" }, [el("div", { class: "skeleton skeleton--card" })]);
   const history = el("div", { class: "history" });
   const source = el("p", { class: "source", hidden: "" });
 
-  section.append(
-    head,
-    el("div", { class: "product__body" }, [
-      el("h3", { class: "block__title" }, ["最新构建"]),
-      latest,
-      history,
-      source,
+  panel.append(
+    el("div", { class: "panel__intro" }, [
+      el("div", {}, [
+        el("h3", { class: "panel__title" }, [
+          product.name,
+          el("small", {}, [`// ${product.code}`]),
+        ]),
+        el("p", { class: "panel__desc" }, [product.desc]),
+        el("ul", { class: "tags" }, product.tags.map((tag) => el("li", {}, [tag]))),
+      ]),
+      el("a", {
+        class: "btn btn--ghost",
+        href: githubUrl(product),
+        target: "_blank",
+        rel: "noopener noreferrer",
+      }, ["查看源码"]),
     ]),
+    latest,
+    history,
+    source,
+    el("div", { class: "features" }, product.features.map(renderFeature)),
   );
 
-  section.__refs = { latest, history, source };
-  return section;
+  panel.__refs = { latest, history, source };
+  return panel;
+}
+
+function renderFeature(feature) {
+  const icon = el("span", { class: "feature__icon", "aria-hidden": "true" });
+  icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[feature.icon] ?? ICONS.zap}</svg>`;
+  return el("article", { class: "feature" }, [
+    icon,
+    el("h3", {}, [feature.title]),
+    el("p", {}, [feature.desc]),
+  ]);
+}
+
+function activate(id, syncHash) {
+  for (const product of PRODUCTS) {
+    const active = product.id === id;
+    const tab = document.getElementById(`tab-${product.id}`);
+    const panel = document.getElementById(`panel-${product.id}`);
+    tab.classList.toggle("is-active", active);
+    tab.setAttribute("aria-selected", String(active));
+    panel.classList.toggle("is-active", active);
+    if (active) panel.removeAttribute("hidden");
+    else panel.setAttribute("hidden", "");
+  }
+  if (syncHash && location.hash !== `#${id}`) {
+    history.replaceState(null, "", `#${id}`);
+  }
+}
+
+function bindHash() {
+  window.addEventListener("hashchange", () => {
+    const id = location.hash.replace("#", "");
+    if (PRODUCTS.some((product) => product.id === id)) activate(id, false);
+  });
 }
 
 /* ---------- 数据 ---------- */
 
 async function loadProduct(product) {
-  const section = document.getElementById(product.id);
-  const refs = section?.__refs;
+  const panel = document.getElementById(`panel-${product.id}`);
+  const refs = panel?.__refs;
   if (!refs) return;
 
   try {
     const result = await fetchReleases(product.repo);
+    const tabLatest = document.querySelector(`#tab-${product.id} .tab__latest`);
+    if (tabLatest) tabLatest.textContent = result.releases[0]?.tag_name || "—";
 
     if (result.releases.length === 0) {
       refs.latest.replaceChildren(emptyNotice(product));
@@ -147,8 +201,10 @@ async function loadProduct(product) {
     renderHistory(refs.history, result.releases.slice(1, 1 + HISTORY_LIMIT));
 
     refs.source.hidden = false;
-    refs.source.textContent = `数据源：${product.repo} · 由 ${result.source} 提供 · 最近更新 ${formatDate(result.releases[0].published_at)}`;
+    refs.source.textContent = `数据源 ${product.repo} · ${result.source} · 更新于 ${formatDate(result.releases[0].published_at)}`;
   } catch (error) {
+    const tabLatest = document.querySelector(`#tab-${product.id} .tab__latest`);
+    if (tabLatest) tabLatest.textContent = "获取失败";
     refs.latest.replaceChildren(errorNotice(product, error));
     refs.history.replaceChildren();
     refs.source.hidden = true;
@@ -157,7 +213,7 @@ async function loadProduct(product) {
 
 async function fetchReleases(repo) {
   const attempts = [
-    { url: `/api/releases?repo=${encodeURIComponent(repo.split("/")[1].toLowerCase())}`, source: "Cloudflare Pages Function" },
+    { url: `/api/releases?repo=${encodeURIComponent(repo.split("/")[1].toLowerCase())}`, source: "Cloudflare 边缘缓存" },
     { url: `https://api.github.com/repos/${repo}/releases?per_page=10`, source: "GitHub API 直连" },
   ];
   let lastError = null;
@@ -182,31 +238,33 @@ async function fetchReleases(repo) {
 function renderLatest(container, release) {
   const assets = [...(release.assets ?? [])].sort(compareAssets);
   const totalDownloads = assets.reduce((sum, asset) => sum + (asset.download_count ?? 0), 0);
+  const primary = assets.find((asset) => /\.jar$/i.test(asset.name));
 
-  const head = el("div", { class: "release__head" }, [
-    el("div", { class: "release__title" }, [
-      el("h4", { class: "release__tag" }, [
+  const head = el("div", { class: "release-card__head" }, [
+    el("div", {}, [
+      el("p", { class: "release-card__label" }, [release.prerelease ? "最新构建 · 预发布通道" : "最新构建 · 稳定通道"]),
+      el("div", { class: "release-card__tag" }, [
         document.createTextNode(release.tag_name || release.name || "未命名构建"),
         release.prerelease ? chip("预发布", "chip--pre") : chip("最新", "chip--latest"),
       ]),
-      el("p", { class: "release__name" }, [release.name || "（无标题）"]),
+      el("p", { class: "release-card__name" }, [release.name || "（无标题）"]),
     ]),
-    el("div", { class: "release__meta" }, [
+    el("div", { class: "release-card__meta" }, [
       el("span", {}, [`发布于 ${formatDate(release.published_at)}`]),
       el("span", {}, [`${assets.length} 个资产`]),
       el("span", {}, [`${formatNumber(totalDownloads)} 次下载`]),
-      el("a", { href: release.html_url, target: "_blank", rel: "noopener noreferrer", class: "history__link" }, ["GitHub"]),
+      el("a", { href: release.html_url, target: "_blank", rel: "noopener noreferrer" }, ["在 GitHub 查看"]),
     ]),
   ]);
 
-  const card = el("article", { class: "release fade-in" }, [
+  const card = el("article", { class: "release-card" }, [
     head,
-    el("ul", { class: "assets" }, assets.map(renderAsset)),
+    el("ul", { class: "assets" }, assets.map((asset) => renderAsset(asset, asset === primary))),
   ]);
 
   if (release.body && release.body.trim()) {
     card.append(
-      el("details", { class: "release__notes" }, [
+      el("details", { class: "release-card__notes" }, [
         el("summary", {}, ["更新说明"]),
         el("div", { class: "markdown", html: renderMarkdown(release.body) }),
       ]),
@@ -216,11 +274,11 @@ function renderLatest(container, release) {
   container.replaceChildren(card);
 }
 
-function renderAsset(asset) {
+function renderAsset(asset, isPrimary) {
   const extension = (asset.name.split(".").pop() || "").toUpperCase();
   const downloads = asset.download_count ?? 0;
 
-  return el("li", { class: "asset" }, [
+  return el("li", { class: `asset${isPrimary ? " asset--primary" : ""}` }, [
     el("div", { class: "asset__id" }, [
       el("span", { class: "asset__icon", "aria-hidden": "true" }, [extension.slice(0, 5) || "FILE"]),
       el("div", {}, [
@@ -235,7 +293,7 @@ function renderAsset(asset) {
         href: asset.browser_download_url,
         target: "_blank",
         rel: "noopener noreferrer",
-      }, ["下载"]),
+      }, [isPrimary ? "下载服务端" : "下载"]),
     ]),
   ]);
 }
@@ -271,9 +329,10 @@ function renderHistory(container, releases) {
   }
 
   container.replaceChildren(
+    el("p", { class: "history__title" }, ["历史构建"]),
     ...releases.map((release) => {
       const downloads = (release.assets ?? []).reduce((sum, asset) => sum + (asset.download_count ?? 0), 0);
-      return el("article", { class: "history__item fade-in" }, [
+      return el("article", { class: "history__item" }, [
         el("div", {}, [
           el("h4", { class: "history__tag" }, [
             document.createTextNode(release.tag_name || release.name || "未命名"),
@@ -290,8 +349,8 @@ function renderHistory(container, releases) {
 
 function emptyNotice(product) {
   return el("div", { class: "notice" }, [
-    el("h3", {}, [`${product.name} 暂无发布构建`]),
-    el("p", {}, ["仓库还没有创建 Release。可以先查看 GitHub Actions 的构建产物，或直接使用源码构建。"]),
+    el("h3", {}, [`${product.name} 还没有发布构建`]),
+    el("p", {}, ["仓库尚未创建 Release。可以先看 Actions 的构建产物，或按源码说明自行编译。"]),
     el("div", { class: "notice__actions" }, [
       el("a", { class: "btn btn--ghost", href: releasesUrl(product), target: "_blank", rel: "noopener noreferrer" }, ["打开 Releases"]),
       el("a", { class: "btn btn--ghost", href: `${githubUrl(product)}/actions`, target: "_blank", rel: "noopener noreferrer" }, ["查看 Actions"]),
@@ -306,13 +365,53 @@ function errorNotice(product, error) {
 
   return el("div", { class: "notice notice--error" }, [
     el("h3", {}, ["没能获取发布信息"]),
-    el("p", {}, [`${message}。可能是 GitHub API 限流，或站点函数尚未部署。`]),
+    el("p", {}, [`${message}。可能是 GitHub API 限流，稍后重试即可。`]),
     el("div", { class: "notice__actions" }, [
       retry,
       el("a", { class: "btn btn--ghost", href: releasesUrl(product), target: "_blank", rel: "noopener noreferrer" }, ["直接打开 GitHub Releases"]),
     ]),
   ]);
 }
+
+/* ---------- 开服代码块 ---------- */
+
+function bindSnippets() {
+  const tabs = [...document.querySelectorAll(".snippet__tab")];
+  const blocks = [...document.querySelectorAll(".snippet__code")];
+  const copy = document.querySelector("[data-copy]");
+  if (!tabs.length || !copy) return;
+
+  const show = (os) => {
+    for (const tab of tabs) {
+      const active = tab.dataset.os === os;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", String(active));
+    }
+    for (const block of blocks) {
+      block.hidden = block.dataset.os !== os;
+    }
+  };
+
+  for (const tab of tabs) tab.addEventListener("click", () => show(tab.dataset.os));
+
+  copy.addEventListener("click", async () => {
+    const block = blocks.find((candidate) => !candidate.hidden);
+    if (!block) return;
+    try {
+      await navigator.clipboard.writeText(block.textContent.trim());
+      copy.textContent = "已复制";
+      copy.classList.add("is-copied");
+      setTimeout(() => {
+        copy.textContent = "复制";
+        copy.classList.remove("is-copied");
+      }, 1500);
+    } catch {
+      copy.textContent = "复制失败";
+    }
+  });
+}
+
+/* ---------- 工具 ---------- */
 
 function githubUrl(product) {
   return `https://github.com/${product.repo}`;
@@ -322,7 +421,9 @@ function releasesUrl(product) {
   return `${githubUrl(product)}/releases`;
 }
 
-/* ---------- 格式化 ---------- */
+function chip(label, variant) {
+  return el("span", { class: `chip ${variant}` }, [label]);
+}
 
 function formatDate(value) {
   if (!value) return "未知时间";
@@ -438,10 +539,6 @@ function escapeHtml(text) {
 }
 
 /* ---------- DOM ---------- */
-
-function chip(label, variant) {
-  return el("span", { class: `chip ${variant}` }, [label]);
-}
 
 function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
