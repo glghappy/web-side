@@ -1,6 +1,6 @@
 /**
  * 新增产品只需在 PRODUCTS 里加一条：id 用作锚点，repo 决定 Releases 数据源，
- * accent / accentInk 控制主题色，其余界面全部自动生成。
+ * 其余界面（卡片、标签页、下载面板、页脚）全部自动生成。
  */
 const PRODUCTS = [
   {
@@ -8,11 +8,10 @@ const PRODUCTS = [
     code: "01",
     name: "Lumina",
     repo: "glghappy/Lumina",
-    tagline: "为大型生技服务器设计的多线程服务端",
+    tagline: "为大型生技服务器设计的多线程服务端，把红石与实体分散到多个区域线程。",
     desc: "以区域并行为前提重新设计调度，让大型红石与生技场景真正跑在多线程上，而不是把单线程的瓶颈平移到另一条线程。",
     tags: ["多线程", "大型生技", "26.3"],
-    accent: "#f6c46a",
-    accentInk: "#2a1c06",
+    icon: "sun",
     features: [
       { icon: "cpu", title: "区域并行调度", desc: "以区块区域为单位分配 tick，红石与实体不再共用一个主线程。" },
       { icon: "activity", title: "生技场景优先", desc: "针对高频实体、漏斗与红石链路调优，压测下保持稳定 tick。" },
@@ -25,11 +24,10 @@ const PRODUCTS = [
     code: "02",
     name: "Petio",
     repo: "glghappy/Petio",
-    tagline: "Folia 下游：把区域化内核真正可用的链路接回去",
+    tagline: "跟着 Folia 上游走的区域化下游，把被禁用的命令与链路一条条接回去。",
     desc: "保留 Folia 的区域调度与线程模型，修好数据包维度、探索地图、被禁用的命令与战利品等链路，让区域化内核在实际服务器上真正可用。",
     tags: ["Folia 下游", "区域线程", "26.3"],
-    accent: "#5fe08f",
-    accentInk: "#04210f",
+    icon: "leaf",
     features: [
       { icon: "git", title: "跟随 Folia 上游", desc: "每次上游更新都在同一套补丁流水线上重建，不做分叉漂移。" },
       { icon: "terminal", title: "恢复区域安全命令", desc: "/function、/item、/loot、/tag 等 11 条命令按区域线程正确执行。" },
@@ -42,6 +40,8 @@ const PRODUCTS = [
 const HISTORY_LIMIT = 5;
 
 const ICONS = {
+  sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/>',
+  leaf: '<path d="M4 20c0-8 5-13 16-15 1 11-4 16-12 16"/><path d="M4 20c3-4 7-6 11-7"/>',
   cpu: '<rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
   activity: '<path d="M3 12h3.5l2.5-7 4 14 2.5-7H21"/>',
   plug: '<path d="M9 3v6M15 3v6"/><path d="M6 9h12v3a6 6 0 0 1-6 6 6 6 0 0 1-6-6V9Z"/><path d="M12 18v3"/>',
@@ -52,18 +52,51 @@ const ICONS = {
   map: '<path d="m9 4-6 2v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/>',
 };
 
+const TERMINAL_SCRIPT = [
+  { kind: "cmd", text: "java -jar petio-26.3-paperclip.jar --nogui" },
+  { kind: "out", text: "[Region] 4 region threads online" },
+  { kind: "out", text: "[Region] chunks ticking in parallel" },
+  { kind: "out", text: "[Petio] restored /function, /item, /loot" },
+  { kind: "out", text: "[Petio] datapack dimensions preserved" },
+  { kind: "ok", text: 'Done (2.418s)! For help, type "help"' },
+  { kind: "cmd", text: "players can join" },
+];
+
+const stats = { releases: 0, downloads: 0, pending: PRODUCTS.length };
+
 const tabsRoot = document.getElementById("product-tabs");
 const productsRoot = document.getElementById("products");
+const cardsRoot = document.getElementById("software-cards");
 const footerLinks = document.getElementById("footer-links");
 
 renderShell();
 for (const product of PRODUCTS) loadProduct(product);
 bindHash();
 bindSnippets();
+bindNav();
+startTerminal();
 
 /* ---------- 骨架 ---------- */
 
 function renderShell() {
+  cardsRoot.replaceChildren(
+    ...PRODUCTS.map((product) => {
+      const card = el("a", {
+        class: "card",
+        href: "#download",
+        "data-product": product.id,
+      }, [
+        el("div", { class: "card__head" }, [
+          iconTile(product.icon),
+          el("h3", {}, [product.name]),
+        ]),
+        el("p", {}, [product.tagline]),
+      ]);
+      card.addEventListener("click", () => activate(product.id, true));
+      return card;
+    }),
+  );
+
   tabsRoot.replaceChildren(
     ...PRODUCTS.map((product) => {
       const tab = el("button", {
@@ -76,15 +109,12 @@ function renderShell() {
       }, [
         el("span", { class: "tab__dot", "aria-hidden": "true" }),
         el("span", { class: "tab__text" }, [
-          el("span", { class: "tab__name" }, [
-            product.name,
-            el("span", { class: "tab__code" }, [product.code]),
-          ]),
+          el("span", { class: "tab__name" }, [product.name]),
+          el("span", { class: "tab__code" }, [product.code]),
           el("span", { class: "tab__tagline" }, [product.tagline]),
         ]),
         el("span", { class: "tab__latest" }, ["载入中"]),
       ]);
-      tab.style.setProperty("--accent", product.accent);
       tab.addEventListener("click", () => activate(product.id, true));
       return tab;
     }),
@@ -103,6 +133,16 @@ function renderShell() {
   activate(PRODUCTS.some((product) => product.id === initial) ? initial : PRODUCTS[0].id, false);
 }
 
+function iconTile(icon) {
+  const tile = el("span", { class: "card__icon", "aria-hidden": "true" });
+  tile.innerHTML = svg(icon, 24);
+  return tile;
+}
+
+function svg(name, size = 20) {
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] ?? ICONS.zap}</svg>`;
+}
+
 function buildPanel(product) {
   const panel = el("section", {
     class: "panel",
@@ -111,8 +151,6 @@ function buildPanel(product) {
     "aria-labelledby": `tab-${product.id}`,
     hidden: "",
   });
-  panel.style.setProperty("--accent", product.accent);
-  panel.style.setProperty("--accent-ink", product.accentInk);
 
   const latest = el("div", { "aria-live": "polite" }, [el("div", { class: "skeleton skeleton--card" })]);
   const history = el("div", { class: "history" });
@@ -129,7 +167,7 @@ function buildPanel(product) {
         el("ul", { class: "tags" }, product.tags.map((tag) => el("li", {}, [tag]))),
       ]),
       el("a", {
-        class: "btn btn--ghost",
+        class: "btn btn--outline",
         href: githubUrl(product),
         target: "_blank",
         rel: "noopener noreferrer",
@@ -146,10 +184,10 @@ function buildPanel(product) {
 }
 
 function renderFeature(feature) {
-  const icon = el("span", { class: "feature__icon", "aria-hidden": "true" });
-  icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[feature.icon] ?? ICONS.zap}</svg>`;
+  const tile = el("span", { class: "feature__icon", "aria-hidden": "true" });
+  tile.innerHTML = svg(feature.icon, 18);
   return el("article", { class: "feature" }, [
-    icon,
+    tile,
     el("h3", {}, [feature.title]),
     el("p", {}, [feature.desc]),
   ]);
@@ -178,6 +216,80 @@ function bindHash() {
   });
 }
 
+function bindNav() {
+  const nav = document.getElementById("nav");
+  const toggle = document.getElementById("nav-toggle");
+  const menu = document.getElementById("nav-menu");
+
+  window.addEventListener("scroll", () => {
+    nav.classList.toggle("is-scrolled", window.scrollY > 1);
+  }, { passive: true });
+
+  toggle?.addEventListener("click", () => {
+    const open = menu.classList.toggle("is-open");
+    toggle.setAttribute("aria-expanded", String(open));
+  });
+
+  menu?.addEventListener("click", (event) => {
+    if (event.target.closest("a")) menu.classList.remove("is-open");
+  });
+}
+
+/* ---------- 终端 ---------- */
+
+function startTerminal() {
+  const root = document.getElementById("terminal");
+  if (!root) return;
+
+  const reduce = typeof window.matchMedia === "function"
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, reduce ? 0 : ms));
+
+  const pushLine = () => {
+    const line = el("div", { class: "term-line" });
+    root.append(line);
+    while (root.children.length > 12) root.firstElementChild.remove();
+    return line;
+  };
+
+  const run = async () => {
+    do {
+      root.replaceChildren();
+      for (const entry of TERMINAL_SCRIPT) {
+        const line = pushLine();
+        if (entry.kind === "cmd") {
+          line.append(el("span", { class: "term-prompt" }, ["$ "]));
+          const text = el("span", { class: "term-cmd" });
+          line.append(text);
+          if (reduce) text.textContent = entry.text;
+          else {
+            for (const char of entry.text) {
+              text.textContent += char;
+              await sleep(18);
+            }
+          }
+          const caret = el("span", { class: "term-caret" });
+          line.append(caret);
+          await sleep(420);
+          caret.remove();
+        } else {
+          line.append(el("span", { class: entry.kind === "ok" ? "term-ok" : "term-out" }, [entry.text]));
+          await sleep(240);
+        }
+      }
+      const caret = el("div", { class: "term-line" }, [
+        el("span", { class: "term-prompt" }, ["$ "]),
+        el("span", { class: "term-caret" }),
+      ]);
+      root.append(caret);
+      while (root.children.length > 12) root.firstElementChild.remove();
+      await sleep(5200);
+    } while (!reduce);
+  };
+
+  run();
+}
+
 /* ---------- 数据 ---------- */
 
 async function loadProduct(product) {
@@ -202,13 +314,33 @@ async function loadProduct(product) {
 
     refs.source.hidden = false;
     refs.source.textContent = `数据源 ${product.repo} · ${result.source} · 更新于 ${formatDate(result.releases[0].published_at)}`;
+
+    collectStats(result.releases);
   } catch (error) {
     const tabLatest = document.querySelector(`#tab-${product.id} .tab__latest`);
     if (tabLatest) tabLatest.textContent = "获取失败";
     refs.latest.replaceChildren(errorNotice(product, error));
     refs.history.replaceChildren();
     refs.source.hidden = true;
+    stats.pending -= 1;
   }
+}
+
+function collectStats(releases) {
+  stats.releases += releases.length;
+  stats.downloads += releases.reduce(
+    (sum, release) => sum + (release.assets ?? []).reduce((inner, asset) => inner + (asset.download_count ?? 0), 0),
+    0,
+  );
+  stats.pending -= 1;
+  updateStats();
+}
+
+function updateStats() {
+  const releasesNode = document.getElementById("stat-releases");
+  const downloadsNode = document.getElementById("stat-downloads");
+  if (releasesNode) releasesNode.textContent = formatNumber(stats.releases);
+  if (downloadsNode) downloadsNode.textContent = formatNumber(stats.downloads);
 }
 
 async function fetchReleases(repo) {
@@ -352,15 +484,15 @@ function emptyNotice(product) {
     el("h3", {}, [`${product.name} 还没有发布构建`]),
     el("p", {}, ["仓库尚未创建 Release。可以先看 Actions 的构建产物，或按源码说明自行编译。"]),
     el("div", { class: "notice__actions" }, [
-      el("a", { class: "btn btn--ghost", href: releasesUrl(product), target: "_blank", rel: "noopener noreferrer" }, ["打开 Releases"]),
-      el("a", { class: "btn btn--ghost", href: `${githubUrl(product)}/actions`, target: "_blank", rel: "noopener noreferrer" }, ["查看 Actions"]),
+      el("a", { class: "btn btn--outline", href: releasesUrl(product), target: "_blank", rel: "noopener noreferrer" }, ["打开 Releases"]),
+      el("a", { class: "btn btn--outline", href: `${githubUrl(product)}/actions`, target: "_blank", rel: "noopener noreferrer" }, ["查看 Actions"]),
     ]),
   ]);
 }
 
 function errorNotice(product, error) {
   const message = error instanceof Error ? error.message : String(error);
-  const retry = el("button", { type: "button", class: "btn btn--ghost" }, ["重试"]);
+  const retry = el("button", { type: "button", class: "btn btn--outline" }, ["重试"]);
   retry.addEventListener("click", () => loadProduct(product));
 
   return el("div", { class: "notice notice--error" }, [
@@ -368,7 +500,7 @@ function errorNotice(product, error) {
     el("p", {}, [`${message}。可能是 GitHub API 限流，稍后重试即可。`]),
     el("div", { class: "notice__actions" }, [
       retry,
-      el("a", { class: "btn btn--ghost", href: releasesUrl(product), target: "_blank", rel: "noopener noreferrer" }, ["直接打开 GitHub Releases"]),
+      el("a", { class: "btn btn--outline", href: releasesUrl(product), target: "_blank", rel: "noopener noreferrer" }, ["直接打开 GitHub Releases"]),
     ]),
   ]);
 }
