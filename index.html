@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Lumina &amp; Petio — 多线程服务端</title>
+  <title>服务端构建站 — Lumina &amp; Petio</title>
   <meta name="description" content="Lumina：为大型生技服务器设计的新一代多线程服务端；Petio：保留 Folia 区域并行、修好可用链路的 Folia 下游。构建产物由 GitHub Releases 分发。" />
-  <meta property="og:title" content="Lumina & Petio — 多线程服务端" />
+  <meta property="og:title" content="服务端构建站 — Lumina & Petio" />
   <meta property="og:description" content="两个方向，一条底线：不牺牲区域并行。下载最新构建与开服指引。" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070b09'/%3E%3Cpath d='M9 23V9' stroke='%235fe08f' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M23 9v14' stroke='%23f5c26b' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M9 16h14' stroke='%235fe08f' stroke-width='1.6' opacity='.5'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body>
-  <a class="skip-link" href="#lumina">跳到下载</a>
+  <a class="skip-link" href="#products">跳到下载</a>
 
   <header class="nav">
     <div class="nav__inner">
@@ -21,12 +21,11 @@
           <path d="M23 9v14" stroke="#f5c26b" stroke-width="2.4" stroke-linecap="round" />
           <path d="M9 16h14" stroke="#5fe08f" stroke-width="1.6" opacity=".5" />
         </svg>
-        <span class="brand__name">Lumina<span class="brand__amp">/</span>Petio</span>
+        <span class="brand__name">构建站</span>
       </a>
 
       <nav class="nav__links" aria-label="主导航">
-        <a href="#lumina">Lumina</a>
-        <a href="#petio">Petio</a>
+        <span class="nav__products" id="nav-products"></span>
         <a href="#install">开服指引</a>
         <a class="nav__gh" href="https://github.com/glghappy" target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
@@ -46,88 +45,17 @@
           Lumina 面向大型生技服务器重建调度；Petio 作为 Folia 下游，
           把被禁用、被忽略的链路一条条接回去。所有构建都由 GitHub Releases 分发，站点只做索引。
         </p>
-        <div class="hero__actions">
-          <a class="btn btn--lumina" href="#lumina">领取 Lumina 构建</a>
-          <a class="btn btn--petio" href="#petio">领取 Petio 构建</a>
-        </div>
-
-        <div class="pickers">
-          <a class="picker picker--lumina" href="#lumina">
-            <span class="picker__label">产品 01</span>
-            <strong>Lumina</strong>
-            <span class="picker__desc">多线程 · 大型生技服务器</span>
-          </a>
-          <a class="picker picker--petio" href="#petio">
-            <span class="picker__label">产品 02</span>
-            <strong>Petio</strong>
-            <span class="picker__desc">Folia 下游 · 区域化链路修复</span>
-          </a>
-        </div>
+        <div class="hero__actions" id="hero-actions"></div>
+        <div class="pickers" id="pickers"></div>
       </div>
     </section>
 
-    <section id="lumina" class="product product--lumina">
-      <div class="product__head">
-        <div class="product__intro">
-          <p class="product__eyebrow">产品 01</p>
-          <h2>Lumina</h2>
-          <p class="product__tagline">为大型生技服务器设计的新一代多线程服务端</p>
-          <p class="product__desc">
-            以区域并行为前提重新设计调度，目标是让大型红石与生技场景稳定跑在多线程之上，
-            而不是把单线程的瓶颈平移到另一条线程。
-          </p>
-          <ul class="tags">
-            <li>多线程</li>
-            <li>大型生技</li>
-            <li>26.3</li>
-          </ul>
-        </div>
-        <a class="btn btn--ghost" href="https://github.com/glghappy/Lumina" target="_blank" rel="noopener noreferrer">查看仓库</a>
-      </div>
-
-      <div class="product__body">
-        <h3 class="block__title">最新构建</h3>
-        <div class="latest" data-latest="lumina" aria-live="polite">
-          <div class="skeleton skeleton--card"></div>
-        </div>
-        <div class="history" data-history="lumina"></div>
-        <p class="source" data-source="lumina" hidden></p>
-      </div>
-    </section>
-
-    <section id="petio" class="product product--petio">
-      <div class="product__head">
-        <div class="product__intro">
-          <p class="product__eyebrow">产品 02</p>
-          <h2>Petio</h2>
-          <p class="product__tagline">Folia 下游：把区域化内核真正可用的链路接回去</p>
-          <p class="product__desc">
-            保留 Folia 的区域调度与线程模型，修好数据包维度、探索地图、被禁用的命令与战利品等链路，
-            让区域化内核在实际服务器上真正可用。
-          </p>
-          <ul class="tags">
-            <li>Folia 下游</li>
-            <li>区域线程</li>
-            <li>26.3</li>
-          </ul>
-        </div>
-        <a class="btn btn--ghost" href="https://github.com/glghappy/Petio" target="_blank" rel="noopener noreferrer">查看仓库</a>
-      </div>
-
-      <div class="product__body">
-        <h3 class="block__title">最新构建</h3>
-        <div class="latest" data-latest="petio" aria-live="polite">
-          <div class="skeleton skeleton--card"></div>
-        </div>
-        <div class="history" data-history="petio"></div>
-        <p class="source" data-source="petio" hidden></p>
-      </div>
-    </section>
+    <div id="products"></div>
 
     <section id="install" class="section">
       <div class="section__head">
         <h2>开服指引</h2>
-        <p>两个产品都按标准服务端流程起服；Java 版本以对应 Release 说明为准（Petio 需要 Java 25）。</p>
+        <p>产品都按标准服务端流程起服；Java 版本以对应 Release 说明为准（Petio 需要 Java 25）。</p>
       </div>
       <ol class="steps">
         <li class="step">
@@ -139,7 +67,7 @@
         <li class="step">
           <span class="step__num">02</span>
           <h3>取得构建</h3>
-          <p>从上方对应产品的最新构建下载 jar，或按仓库说明自行编译。</p>
+          <p>从对应产品的最新构建下载 jar，或按仓库说明自行编译。</p>
           <code class="step__code">./gradlew :server:build</code>
         </li>
         <li class="step">
@@ -155,15 +83,10 @@
   <footer class="footer">
     <div class="footer__inner">
       <div class="footer__brand">
-        <span class="brand__name">Lumina<span class="brand__amp">/</span>Petio</span>
+        <span class="brand__name">构建站</span>
         <p>非官方构建站点。产物与源码遵循各自的许可证，上游署名随产物一同分发。</p>
       </div>
-      <nav class="footer__links" aria-label="相关链接">
-        <a href="https://github.com/glghappy/Lumina" target="_blank" rel="noopener noreferrer">Lumina 仓库</a>
-        <a href="https://github.com/glghappy/Lumina/releases" target="_blank" rel="noopener noreferrer">Lumina Releases</a>
-        <a href="https://github.com/glghappy/Petio" target="_blank" rel="noopener noreferrer">Petio 仓库</a>
-        <a href="https://github.com/glghappy/Petio/releases" target="_blank" rel="noopener noreferrer">Petio Releases</a>
-      </nav>
+      <nav class="footer__links" id="footer-links" aria-label="相关链接"></nav>
       <p class="footer__legal">与 Mojang、PaperMC 无隶属关系 · 构建由 GitHub Actions 产出</p>
     </div>
   </footer>

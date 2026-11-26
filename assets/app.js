@@ -1,77 +1,157 @@
+/**
+ * 新增产品只需在这里加一条：id 用作锚点，repo 决定 Releases 数据源，
+ * accent / accentInk 控制该产品的主题色，页面其余部分会自动生成。
+ */
 const PRODUCTS = [
   {
     id: "lumina",
+    label: "产品 01",
+    name: "Lumina",
     repo: "glghappy/Lumina",
-    fallbackName: "Lumina",
-    releasesUrl: "https://github.com/glghappy/Lumina/releases",
-    actionsUrl: "https://github.com/glghappy/Lumina/actions",
+    tagline: "为大型生技服务器设计的新一代多线程服务端",
+    desc: "以区域并行为前提重新设计调度，目标是让大型红石与生技场景稳定跑在多线程之上，而不是把单线程的瓶颈平移到另一条线程。",
+    tags: ["多线程", "大型生技", "26.3"],
+    accent: "#f5c26b",
+    accentInk: "#241705",
   },
   {
     id: "petio",
+    label: "产品 02",
+    name: "Petio",
     repo: "glghappy/Petio",
-    fallbackName: "Petio",
-    releasesUrl: "https://github.com/glghappy/Petio/releases",
-    actionsUrl: "https://github.com/glghappy/Petio/actions",
+    tagline: "Folia 下游：把区域化内核真正可用的链路接回去",
+    desc: "保留 Folia 的区域调度与线程模型，修好数据包维度、探索地图、被禁用的命令与战利品等链路，让区域化内核在实际服务器上真正可用。",
+    tags: ["Folia 下游", "区域线程", "26.3"],
+    accent: "#5fe08f",
+    accentInk: "#04210f",
   },
 ];
 
 const HISTORY_LIMIT = 5;
 
-for (const product of PRODUCTS) {
-  loadProduct(product);
+const navProducts = document.getElementById("nav-products");
+const heroActions = document.getElementById("hero-actions");
+const pickers = document.getElementById("pickers");
+const productsRoot = document.getElementById("products");
+const footerLinks = document.getElementById("footer-links");
+
+renderLayout();
+
+function renderLayout() {
+  navProducts.replaceChildren(
+    ...PRODUCTS.map((product) =>
+      el("a", { href: `#${product.id}` }, [product.name]),
+    ),
+  );
+
+  heroActions.replaceChildren(
+    ...PRODUCTS.map((product) => {
+      const button = el("a", {
+        class: "btn btn--accent",
+        href: `#${product.id}`,
+      }, [`下载 ${product.name} 构建`]);
+      button.style.setProperty("--accent", product.accent);
+      button.style.setProperty("--accent-ink", product.accentInk);
+      return button;
+    }),
+  );
+
+  pickers.replaceChildren(
+    ...PRODUCTS.map((product) => {
+      const picker = el("a", {
+        class: "picker",
+        href: `#${product.id}`,
+      }, [
+        el("span", { class: "picker__label" }, [product.label]),
+        el("strong", {}, [product.name]),
+        el("span", { class: "picker__desc" }, [product.tagline]),
+      ]);
+      picker.style.setProperty("--accent", product.accent);
+      return picker;
+    }),
+  );
+
+  footerLinks.replaceChildren(
+    ...PRODUCTS.flatMap((product) => [
+      el("a", { href: githubUrl(product), target: "_blank", rel: "noopener noreferrer" }, [`${product.name} 仓库`]),
+      el("a", { href: releasesUrl(product), target: "_blank", rel: "noopener noreferrer" }, [`${product.name} Releases`]),
+    ]),
+  );
+
+  productsRoot.replaceChildren(...PRODUCTS.map(buildProductSection));
+
+  for (const product of PRODUCTS) {
+    loadProduct(product);
+  }
 }
 
+function buildProductSection(product) {
+  const section = el("section", { id: product.id, class: "product" });
+  section.style.setProperty("--accent", product.accent);
+  section.style.setProperty("--accent-ink", product.accentInk);
+
+  const head = el("div", { class: "product__head" }, [
+    el("div", { class: "product__intro" }, [
+      el("p", { class: "product__eyebrow" }, [product.label]),
+      el("h2", {}, [product.name]),
+      el("p", { class: "product__tagline" }, [product.tagline]),
+      el("p", { class: "product__desc" }, [product.desc]),
+      el("ul", { class: "tags" }, product.tags.map((tag) => el("li", {}, [tag]))),
+    ]),
+    el("a", {
+      class: "btn btn--ghost",
+      href: githubUrl(product),
+      target: "_blank",
+      rel: "noopener noreferrer",
+    }, ["查看仓库"]),
+  ]);
+
+  const latest = el("div", { class: "latest", "aria-live": "polite" }, [
+    el("div", { class: "skeleton skeleton--card" }),
+  ]);
+  const history = el("div", { class: "history" });
+  const source = el("p", { class: "source", hidden: "" });
+
+  section.append(
+    head,
+    el("div", { class: "product__body" }, [
+      el("h3", { class: "block__title" }, ["最新构建"]),
+      latest,
+      history,
+      source,
+    ]),
+  );
+
+  section.__refs = { latest, history, source };
+  return section;
+}
+
+/* ---------- 数据 ---------- */
+
 async function loadProduct(product) {
-  const latestEl = document.querySelector(`[data-latest="${product.id}"]`);
-  const historyEl = document.querySelector(`[data-history="${product.id}"]`);
-  const sourceEl = document.querySelector(`[data-source="${product.id}"]`);
-  if (!latestEl || !historyEl) return;
+  const section = document.getElementById(product.id);
+  const refs = section?.__refs;
+  if (!refs) return;
 
   try {
     const result = await fetchReleases(product.repo);
 
     if (result.releases.length === 0) {
-      latestEl.replaceChildren(
-        el("div", { class: "notice" }, [
-          el("h3", {}, [`${product.fallbackName} 暂无发布构建`]),
-          el("p", {}, ["仓库还没有创建 Release。可以先查看 GitHub Actions 的构建产物，或直接使用源码构建。"]),
-          el("div", { class: "notice__actions" }, [
-            el("a", { class: "btn btn--ghost", href: product.releasesUrl, target: "_blank", rel: "noopener noreferrer" }, ["打开 Releases"]),
-            el("a", { class: "btn btn--ghost", href: product.actionsUrl, target: "_blank", rel: "noopener noreferrer" }, ["查看 Actions"]),
-          ]),
-        ]),
-      );
-      historyEl.replaceChildren();
-      if (sourceEl) sourceEl.hidden = true;
+      refs.latest.replaceChildren(emptyNotice(product));
+      refs.history.replaceChildren();
+      refs.source.hidden = true;
       return;
     }
 
-    renderLatest(latestEl, result.releases[0]);
-    renderHistory(historyEl, result.releases.slice(1, 1 + HISTORY_LIMIT));
+    renderLatest(refs.latest, result.releases[0]);
+    renderHistory(refs.history, result.releases.slice(1, 1 + HISTORY_LIMIT));
 
-    if (sourceEl) {
-      const latest = result.releases[0];
-      sourceEl.hidden = false;
-      sourceEl.textContent = `数据源：${product.repo} · 由 ${result.source} 提供 · 最近更新 ${formatDate(latest.published_at)}`;
-    }
+    refs.source.hidden = false;
+    refs.source.textContent = `数据源：${product.repo} · 由 ${result.source} 提供 · 最近更新 ${formatDate(result.releases[0].published_at)}`;
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    latestEl.replaceChildren(
-      el("div", { class: "notice notice--error" }, [
-        el("h3", {}, ["没能获取发布信息"]),
-        el("p", {}, [`${message}。可能是 GitHub API 限流，或站点函数尚未部署。`]),
-        el("div", { class: "notice__actions" }, [
-          (() => {
-            const retry = el("button", { type: "button", class: "btn btn--ghost" }, ["重试"]);
-            retry.addEventListener("click", () => loadProduct(product));
-            return retry;
-          })(),
-          el("a", { class: "btn btn--ghost", href: product.releasesUrl, target: "_blank", rel: "noopener noreferrer" }, ["直接打开 GitHub Releases"]),
-        ]),
-      ]),
-    );
-    historyEl.replaceChildren();
-    if (sourceEl) sourceEl.hidden = true;
+    refs.latest.replaceChildren(errorNotice(product, error));
+    refs.history.replaceChildren();
+    refs.source.hidden = true;
   }
 }
 
@@ -97,7 +177,7 @@ async function fetchReleases(repo) {
   throw lastError ?? new Error("无法获取发布信息");
 }
 
-/* ---------- rendering ---------- */
+/* ---------- 渲染 ---------- */
 
 function renderLatest(container, release) {
   const assets = [...(release.assets ?? [])].sort(compareAssets);
@@ -208,7 +288,41 @@ function renderHistory(container, releases) {
   );
 }
 
-/* ---------- formatting ---------- */
+function emptyNotice(product) {
+  return el("div", { class: "notice" }, [
+    el("h3", {}, [`${product.name} 暂无发布构建`]),
+    el("p", {}, ["仓库还没有创建 Release。可以先查看 GitHub Actions 的构建产物，或直接使用源码构建。"]),
+    el("div", { class: "notice__actions" }, [
+      el("a", { class: "btn btn--ghost", href: releasesUrl(product), target: "_blank", rel: "noopener noreferrer" }, ["打开 Releases"]),
+      el("a", { class: "btn btn--ghost", href: `${githubUrl(product)}/actions`, target: "_blank", rel: "noopener noreferrer" }, ["查看 Actions"]),
+    ]),
+  ]);
+}
+
+function errorNotice(product, error) {
+  const message = error instanceof Error ? error.message : String(error);
+  const retry = el("button", { type: "button", class: "btn btn--ghost" }, ["重试"]);
+  retry.addEventListener("click", () => loadProduct(product));
+
+  return el("div", { class: "notice notice--error" }, [
+    el("h3", {}, ["没能获取发布信息"]),
+    el("p", {}, [`${message}。可能是 GitHub API 限流，或站点函数尚未部署。`]),
+    el("div", { class: "notice__actions" }, [
+      retry,
+      el("a", { class: "btn btn--ghost", href: releasesUrl(product), target: "_blank", rel: "noopener noreferrer" }, ["直接打开 GitHub Releases"]),
+    ]),
+  ]);
+}
+
+function githubUrl(product) {
+  return `https://github.com/${product.repo}`;
+}
+
+function releasesUrl(product) {
+  return `${githubUrl(product)}/releases`;
+}
+
+/* ---------- 格式化 ---------- */
 
 function formatDate(value) {
   if (!value) return "未知时间";
@@ -323,7 +437,7 @@ function escapeHtml(text) {
   );
 }
 
-/* ---------- dom helpers ---------- */
+/* ---------- DOM ---------- */
 
 function chip(label, variant) {
   return el("span", { class: `chip ${variant}` }, [label]);
