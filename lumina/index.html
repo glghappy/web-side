@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width" />
+  <title>Lumina — 构建下载 | Glghappy Minecraft Servers</title>
+  <meta name="description" content="Lumina：为大型生技服务器设计的多线程 Minecraft 服务端。最新构建、历史版本与开服指引。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111'/%3E%3Cpath d='M10 23V9' stroke='%235fe08f' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M22 9v14' stroke='%23f6c46a' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M10 16h12' stroke='%235fe08f' stroke-width='1.4' opacity='.55'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/sora@5.1.0/500.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/sora@5.1.0/600.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/400.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/500.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.1.0/400.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.1.0/500.css" />
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body data-page="product" data-product="lumina">
+  <a class="skip-link" href="#download">跳到下载</a>
+
+  <header class="nav" id="nav">
+    <div class="nav__inner">
+      <button class="nav__toggle" id="nav-toggle" type="button" aria-label="展开导航" aria-expanded="false">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 5a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H4a1 1 0 0 1-1-1m0 5a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H4a1 1 0 0 1-1-1m0 5a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H4a1 1 0 0 1-1-1" clip-rule="evenodd"/></svg>
+      </button>
+
+      <a class="brand" href="../" aria-label="回到首页">
+        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="6" fill="#1f2937" />
+          <path d="M10 23V9" stroke="#5fe08f" stroke-width="2.6" stroke-linecap="round" />
+          <path d="M22 9v14" stroke="#f6c46a" stroke-width="2.6" stroke-linecap="round" />
+          <path d="M10 16h12" stroke="#5fe08f" stroke-width="1.4" opacity=".55" />
+        </svg>
+        <span class="brand__name" data-site-name>Glghappy Minecraft Servers</span>
+      </a>
+
+      <nav class="nav__menu" id="nav-menu" aria-label="主导航">
+        <a href="../#servers">服务端</a>
+        <a href="#download">下载</a>
+        <a href="#install">文档</a>
+        <a class="nav__gh" href="https://github.com/glghappy/Lumina" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          GitHub
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="product-hero">
+      <div class="container">
+        <a class="back" href="../#servers">← 所有服务端</a>
+        <div id="product-hero">
+          <div class="skeleton skeleton--hero"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="container section section--product" id="download">
+      <div id="product-detail">
+        <div class="skeleton skeleton--card"></div>
+      </div>
+    </section>
+
+    <section class="container section" id="install">
+      <h2 class="section__title">三步，把 Lumina <span class="accent">跑起来。</span></h2>
+
+      <div class="install">
+        <ol class="steps">
+          <li class="step">
+            <span class="step__num">01</span>
+            <h3>准备 Java</h3>
+            <p>版本要求以当前 Release 说明为准，先确认 <code>java -version</code> 输出符合要求。</p>
+          </li>
+          <li class="step">
+            <span class="step__num">02</span>
+            <h3>启动一次</h3>
+            <p>把下载到的 jar 放进空目录，首次运行会生成 <code>eula.txt</code>、配置与世界。</p>
+          </li>
+          <li class="step">
+            <span class="step__num">03</span>
+            <h3>接受 EULA 再启动</h3>
+            <p>把 <code>eula=true</code> 写入 <code>eula.txt</code>，再次启动即可进服。</p>
+          </li>
+        </ol>
+
+        <div class="snippet">
+          <div class="snippet__tabs" role="tablist" aria-label="操作系统">
+            <button class="snippet__tab is-active" type="button" role="tab" aria-selected="true" data-os="linux">Linux / macOS</button>
+            <button class="snippet__tab" type="button" role="tab" aria-selected="false" data-os="windows">Windows</button>
+          </div>
+          <div class="snippet__body">
+            <pre class="snippet__code" data-os="linux"><code>mkdir lumina &amp;&amp; cd lumina
+java -Xms4G -Xmx4G -jar lumina-26.3-paperclip.jar --nogui
+sed -i 's/false/true/' eula.txt
+java -Xms4G -Xmx4G -jar lumina-26.3-paperclip.jar --nogui</code></pre>
+            <pre class="snippet__code" data-os="windows" hidden><code>mkdir lumina; cd lumina
+java -Xms4G -Xmx4G -jar lumina-26.3-paperclip.jar --nogui
+(Get-Content eula.txt) -replace 'false','true' | Set-Content eula.txt
+java -Xms4G -Xmx4G -jar lumina-26.3-paperclip.jar --nogui</code></pre>
+            <button class="snippet__copy" type="button" data-copy>复制</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div class="footer__brand">
+        <span class="brand__name" data-site-name>Glghappy Minecraft Servers</span>
+        <p>非官方构建站点。产物与源码遵循各自的许可证，上游署名随产物一同分发。</p>
+      </div>
+      <nav class="footer__links" id="footer-links" aria-label="相关链接"></nav>
+      <p class="footer__legal">与 Mojang、PaperMC 无隶属关系 · 构建由 GitHub Actions 产出</p>
+    </div>
+  </footer>
+
+  <script src="../assets/app.js" defer></script>
+</body>
+</html>

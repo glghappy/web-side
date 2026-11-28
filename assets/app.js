@@ -1,7 +1,15 @@
 /**
- * 新增产品只需在 PRODUCTS 里加一条：id 用作锚点，repo 决定 Releases 数据源，
- * 其余界面（卡片、标签页、下载面板、页脚）全部自动生成。
+ * 站点分两类页面：
+ *  - body[data-page="home"]      首页，自动渲染服务端卡片与统计
+ *  - body[data-page="product"]   下载页，body[data-product] 指定要展示的产品
+ *
+ * 新增服务端：在 PRODUCTS 加一条，再复制一个 <id>/index.html 改 data-product 与文案。
  */
+const SITE = {
+  name: "Glghappy Minecraft Servers",
+  homeTitle: "Glghappy Minecraft Servers — 服务端构建站",
+};
+
 const PRODUCTS = [
   {
     id: "lumina",
@@ -39,12 +47,6 @@ const PRODUCTS = [
 
 const HISTORY_LIMIT = 5;
 
-/** 站点自身的名称，与产品列表解耦：新增内核不需要改这里。 */
-const SITE = {
-  name: "服务端构建站",
-  title: "Minecraft 服务端构建站 — 最新构建下载",
-};
-
 const ICONS = {
   sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/>',
   leaf: '<path d="M4 20c0-8 5-13 16-15 1 11-4 16-12 16"/><path d="M4 20c3-4 7-6 11-7"/>',
@@ -68,250 +70,127 @@ const TERMINAL_SCRIPT = [
   { kind: "cmd", text: "players can join" },
 ];
 
-const stats = { releases: 0, downloads: 0, pending: PRODUCTS.length };
+const stats = { releases: 0, downloads: 0 };
 
-const tabsRoot = document.getElementById("product-tabs");
-const productsRoot = document.getElementById("products");
-const cardsRoot = document.getElementById("software-cards");
-const footerLinks = document.getElementById("footer-links");
-
-renderShell();
-for (const product of PRODUCTS) loadProduct(product);
-bindHash();
-bindSnippets();
+applySiteName();
 bindNav();
-startTerminal();
+bindSnippets();
 
-/* ---------- 骨架 ---------- */
+if (document.body.dataset.page === "product") {
+  initProductPage();
+} else {
+  initHome();
+}
 
-function renderShell() {
-  document.title = SITE.title;
-  for (const node of document.querySelectorAll("[data-site-name]")) {
-    node.textContent = SITE.name;
+/* ---------- 首页 ---------- */
+
+function initHome() {
+  document.title = SITE.homeTitle;
+
+  const cardsRoot = document.getElementById("software-cards");
+  if (cardsRoot) {
+    cardsRoot.replaceChildren(
+      ...PRODUCTS.map((product) => {
+        const card = el("a", { class: "card", href: `./${product.id}/` }, [
+          el("div", { class: "card__head" }, [
+            iconTile(product.icon),
+            el("h3", {}, [product.name]),
+            el("span", { class: "card__arrow", "aria-hidden": "true" }, ["→"]),
+          ]),
+          el("p", {}, [product.tagline]),
+          el("span", { class: "card__latest", "data-latest": product.id }, ["载入中"]),
+        ]);
+        return card;
+      }),
+    );
   }
 
-  cardsRoot.replaceChildren(
-    ...PRODUCTS.map((product) => {
-      const card = el("a", {
-        class: "card",
-        href: "#download",
-        "data-product": product.id,
-      }, [
-        el("div", { class: "card__head" }, [
-          iconTile(product.icon),
-          el("h3", {}, [product.name]),
-        ]),
-        el("p", {}, [product.tagline]),
-      ]);
-      card.addEventListener("click", () => activate(product.id, true));
-      return card;
-    }),
-  );
+  renderFooterLinks();
+  startTerminal();
 
-  tabsRoot.replaceChildren(
-    ...PRODUCTS.map((product) => {
-      const tab = el("button", {
-        type: "button",
-        class: "tab",
-        role: "tab",
-        id: `tab-${product.id}`,
-        "aria-selected": "false",
-        "aria-controls": `panel-${product.id}`,
-      }, [
-        el("span", { class: "tab__dot", "aria-hidden": "true" }),
-        el("span", { class: "tab__text" }, [
-          el("span", { class: "tab__name" }, [product.name]),
-          el("span", { class: "tab__code" }, [product.code]),
-          el("span", { class: "tab__tagline" }, [product.tagline]),
-        ]),
-        el("span", { class: "tab__latest" }, ["载入中"]),
-      ]);
-      tab.addEventListener("click", () => activate(product.id, true));
-      return tab;
-    }),
-  );
-
-  productsRoot.replaceChildren(...PRODUCTS.map(buildPanel));
-
-  footerLinks.replaceChildren(
-    ...PRODUCTS.flatMap((product) => [
-      el("a", { href: githubUrl(product), target: "_blank", rel: "noopener noreferrer" }, [`${product.name} 源码`]),
-      el("a", { href: releasesUrl(product), target: "_blank", rel: "noopener noreferrer" }, [`${product.name} Releases`]),
-    ]),
-  );
-
-  const initial = location.hash.replace("#", "");
-  activate(PRODUCTS.some((product) => product.id === initial) ? initial : PRODUCTS[0].id, false);
+  for (const product of PRODUCTS) loadProductSummary(product);
 }
 
-function iconTile(icon) {
-  const tile = el("span", { class: "card__icon", "aria-hidden": "true" });
-  tile.innerHTML = svg(icon, 24);
-  return tile;
+async function loadProductSummary(product) {
+  const node = document.querySelector(`[data-latest="${product.id}"]`);
+  try {
+    const result = await fetchReleases(product.repo);
+    const latest = result.releases[0];
+    if (node) node.textContent = latest ? latest.tag_name : "暂无发布";
+    collectStats(result.releases);
+  } catch {
+    if (node) node.textContent = "获取失败";
+  }
 }
 
-function svg(name, size = 20) {
-  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] ?? ICONS.zap}</svg>`;
+function collectStats(releases) {
+  stats.releases += releases.length;
+  stats.downloads += releases.reduce(
+    (sum, release) => sum + (release.assets ?? []).reduce((inner, asset) => inner + (asset.download_count ?? 0), 0),
+    0,
+  );
+
+  const releasesNode = document.getElementById("stat-releases");
+  const downloadsNode = document.getElementById("stat-downloads");
+  if (releasesNode) releasesNode.textContent = formatNumber(stats.releases);
+  if (downloadsNode) downloadsNode.textContent = formatNumber(stats.downloads);
 }
 
-function buildPanel(product) {
-  const panel = el("section", {
-    class: "panel",
-    id: `panel-${product.id}`,
-    role: "tabpanel",
-    "aria-labelledby": `tab-${product.id}`,
-    hidden: "",
-  });
+/* ---------- 下载页 ---------- */
 
-  const latest = el("div", { "aria-live": "polite" }, [el("div", { class: "skeleton skeleton--card" })]);
-  const history = el("div", { class: "history" });
-  const source = el("p", { class: "source", hidden: "" });
+function initProductPage() {
+  const product = PRODUCTS.find((candidate) => candidate.id === document.body.dataset.product);
+  const heroRoot = document.getElementById("product-hero");
+  const detailRoot = document.getElementById("product-detail");
+  if (!product || !heroRoot || !detailRoot) return;
 
-  panel.append(
-    el("div", { class: "panel__intro" }, [
+  document.title = `${product.name} — 构建下载 | ${SITE.name}`;
+
+  heroRoot.replaceChildren(
+    el("div", { class: "product-head" }, [
+      iconTile(product.icon, "product-head__icon"),
       el("div", {}, [
-        el("h3", { class: "panel__title" }, [
-          product.name,
-          el("small", {}, [`// ${product.code}`]),
-        ]),
-        el("p", { class: "panel__desc" }, [product.desc]),
-        el("ul", { class: "tags" }, product.tags.map((tag) => el("li", {}, [tag]))),
+        el("h1", { class: "product-head__title" }, [product.name]),
+        el("p", { class: "product-head__tagline" }, [product.tagline]),
+        el("ul", { class: "product-head__tags" }, product.tags.map((tag) => el("li", {}, [tag]))),
       ]),
+    ]),
+    el("p", { class: "product-head__desc" }, [product.desc]),
+    el("div", { class: "product-head__actions" }, [
       el("a", {
         class: "btn btn--outline",
         href: githubUrl(product),
         target: "_blank",
         rel: "noopener noreferrer",
       }, ["查看源码"]),
+      el("a", {
+        class: "btn btn--outline",
+        href: `${githubUrl(product)}/releases`,
+        target: "_blank",
+        rel: "noopener noreferrer",
+      }, ["全部 Releases"]),
     ]),
+  );
+
+  const latest = el("div", { "aria-live": "polite" }, [el("div", { class: "skeleton skeleton--card" })]);
+  const history = el("div", { class: "history" });
+  const source = el("p", { class: "source", hidden: "" });
+
+  detailRoot.replaceChildren(
     latest,
     history,
     source,
+    el("h2", { class: "section__title features__title" }, ["特性"]),
     el("div", { class: "features" }, product.features.map(renderFeature)),
   );
 
-  panel.__refs = { latest, history, source };
-  return panel;
+  renderFooterLinks();
+  loadProduct(product, { latest, history, source });
 }
 
-function renderFeature(feature) {
-  const tile = el("span", { class: "feature__icon", "aria-hidden": "true" });
-  tile.innerHTML = svg(feature.icon, 18);
-  return el("article", { class: "feature" }, [
-    tile,
-    el("h3", {}, [feature.title]),
-    el("p", {}, [feature.desc]),
-  ]);
-}
-
-function activate(id, syncHash) {
-  for (const product of PRODUCTS) {
-    const active = product.id === id;
-    const tab = document.getElementById(`tab-${product.id}`);
-    const panel = document.getElementById(`panel-${product.id}`);
-    tab.classList.toggle("is-active", active);
-    tab.setAttribute("aria-selected", String(active));
-    panel.classList.toggle("is-active", active);
-    if (active) panel.removeAttribute("hidden");
-    else panel.setAttribute("hidden", "");
-  }
-  if (syncHash && location.hash !== `#${id}`) {
-    history.replaceState(null, "", `#${id}`);
-  }
-}
-
-function bindHash() {
-  window.addEventListener("hashchange", () => {
-    const id = location.hash.replace("#", "");
-    if (PRODUCTS.some((product) => product.id === id)) activate(id, false);
-  });
-}
-
-function bindNav() {
-  const nav = document.getElementById("nav");
-  const toggle = document.getElementById("nav-toggle");
-  const menu = document.getElementById("nav-menu");
-
-  window.addEventListener("scroll", () => {
-    nav.classList.toggle("is-scrolled", window.scrollY > 1);
-  }, { passive: true });
-
-  toggle?.addEventListener("click", () => {
-    const open = menu.classList.toggle("is-open");
-    toggle.setAttribute("aria-expanded", String(open));
-  });
-
-  menu?.addEventListener("click", (event) => {
-    if (event.target.closest("a")) menu.classList.remove("is-open");
-  });
-}
-
-/* ---------- 终端 ---------- */
-
-function startTerminal() {
-  const root = document.getElementById("terminal");
-  if (!root) return;
-
-  const reduce = typeof window.matchMedia === "function"
-    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, reduce ? 0 : ms));
-
-  const pushLine = () => {
-    const line = el("div", { class: "term-line" });
-    root.append(line);
-    while (root.children.length > 12) root.firstElementChild.remove();
-    return line;
-  };
-
-  const run = async () => {
-    do {
-      root.replaceChildren();
-      for (const entry of TERMINAL_SCRIPT) {
-        const line = pushLine();
-        if (entry.kind === "cmd") {
-          line.append(el("span", { class: "term-prompt" }, ["$ "]));
-          const text = el("span", { class: "term-cmd" });
-          line.append(text);
-          if (reduce) text.textContent = entry.text;
-          else {
-            for (const char of entry.text) {
-              text.textContent += char;
-              await sleep(18);
-            }
-          }
-          const caret = el("span", { class: "term-caret" });
-          line.append(caret);
-          await sleep(420);
-          caret.remove();
-        } else {
-          line.append(el("span", { class: entry.kind === "ok" ? "term-ok" : "term-out" }, [entry.text]));
-          await sleep(240);
-        }
-      }
-      const caret = el("div", { class: "term-line" }, [
-        el("span", { class: "term-prompt" }, ["$ "]),
-        el("span", { class: "term-caret" }),
-      ]);
-      root.append(caret);
-      while (root.children.length > 12) root.firstElementChild.remove();
-      await sleep(5200);
-    } while (!reduce);
-  };
-
-  run();
-}
-
-/* ---------- 数据 ---------- */
-
-async function loadProduct(product) {
-  const panel = document.getElementById(`panel-${product.id}`);
-  const refs = panel?.__refs;
-  if (!refs) return;
-
+async function loadProduct(product, refs) {
   try {
     const result = await fetchReleases(product.repo);
-    const tabLatest = document.querySelector(`#tab-${product.id} .tab__latest`);
-    if (tabLatest) tabLatest.textContent = result.releases[0]?.tag_name || "—";
 
     if (result.releases.length === 0) {
       refs.latest.replaceChildren(emptyNotice(product));
@@ -325,34 +204,14 @@ async function loadProduct(product) {
 
     refs.source.hidden = false;
     refs.source.textContent = `数据源 ${product.repo} · ${result.source} · 更新于 ${formatDate(result.releases[0].published_at)}`;
-
-    collectStats(result.releases);
   } catch (error) {
-    const tabLatest = document.querySelector(`#tab-${product.id} .tab__latest`);
-    if (tabLatest) tabLatest.textContent = "获取失败";
     refs.latest.replaceChildren(errorNotice(product, error));
     refs.history.replaceChildren();
     refs.source.hidden = true;
-    stats.pending -= 1;
   }
 }
 
-function collectStats(releases) {
-  stats.releases += releases.length;
-  stats.downloads += releases.reduce(
-    (sum, release) => sum + (release.assets ?? []).reduce((inner, asset) => inner + (asset.download_count ?? 0), 0),
-    0,
-  );
-  stats.pending -= 1;
-  updateStats();
-}
-
-function updateStats() {
-  const releasesNode = document.getElementById("stat-releases");
-  const downloadsNode = document.getElementById("stat-downloads");
-  if (releasesNode) releasesNode.textContent = formatNumber(stats.releases);
-  if (downloadsNode) downloadsNode.textContent = formatNumber(stats.downloads);
-}
+/* ---------- 数据 ---------- */
 
 async function fetchReleases(repo) {
   const attempts = [
@@ -490,6 +349,16 @@ function renderHistory(container, releases) {
   );
 }
 
+function renderFeature(feature) {
+  const tile = el("span", { class: "feature__icon", "aria-hidden": "true" });
+  tile.innerHTML = svg(feature.icon, 18);
+  return el("article", { class: "feature" }, [
+    tile,
+    el("h3", {}, [feature.title]),
+    el("p", {}, [feature.desc]),
+  ]);
+}
+
 function emptyNotice(product) {
   return el("div", { class: "notice" }, [
     el("h3", {}, [`${product.name} 还没有发布构建`]),
@@ -504,7 +373,7 @@ function emptyNotice(product) {
 function errorNotice(product, error) {
   const message = error instanceof Error ? error.message : String(error);
   const retry = el("button", { type: "button", class: "btn btn--outline" }, ["重试"]);
-  retry.addEventListener("click", () => loadProduct(product));
+  retry.addEventListener("click", () => window.location.reload());
 
   return el("div", { class: "notice notice--error" }, [
     el("h3", {}, ["没能获取发布信息"]),
@@ -514,6 +383,115 @@ function errorNotice(product, error) {
       el("a", { class: "btn btn--outline", href: releasesUrl(product), target: "_blank", rel: "noopener noreferrer" }, ["直接打开 GitHub Releases"]),
     ]),
   ]);
+}
+
+/* ---------- 通用 ---------- */
+
+function applySiteName() {
+  for (const node of document.querySelectorAll("[data-site-name]")) {
+    node.textContent = SITE.name;
+  }
+}
+
+function renderFooterLinks() {
+  const footerLinks = document.getElementById("footer-links");
+  if (!footerLinks) return;
+
+  const isProduct = document.body.dataset.page === "product";
+  const homePrefix = isProduct ? "../" : "./";
+
+  footerLinks.replaceChildren(
+    el("a", { href: homePrefix }, ["首页"]),
+    ...PRODUCTS.flatMap((product) => [
+      el("a", { href: `${homePrefix}${product.id}/` }, [`${product.name} 下载`]),
+      el("a", { href: releasesUrl(product), target: "_blank", rel: "noopener noreferrer" }, [`${product.name} Releases`]),
+    ]),
+  );
+}
+
+function iconTile(icon, extraClass) {
+  const tile = el("span", { class: `card__icon${extraClass ? ` ${extraClass}` : ""}`, "aria-hidden": "true" });
+  tile.innerHTML = svg(icon, 24);
+  return tile;
+}
+
+function svg(name, size = 20) {
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] ?? ICONS.zap}</svg>`;
+}
+
+function bindNav() {
+  const nav = document.getElementById("nav");
+  const toggle = document.getElementById("nav-toggle");
+  const menu = document.getElementById("nav-menu");
+  if (!nav) return;
+
+  window.addEventListener("scroll", () => {
+    nav.classList.toggle("is-scrolled", window.scrollY > 1);
+  }, { passive: true });
+
+  toggle?.addEventListener("click", () => {
+    const open = menu.classList.toggle("is-open");
+    toggle.setAttribute("aria-expanded", String(open));
+  });
+
+  menu?.addEventListener("click", (event) => {
+    if (event.target.closest("a")) menu.classList.remove("is-open");
+  });
+}
+
+/* ---------- 终端 ---------- */
+
+function startTerminal() {
+  const root = document.getElementById("terminal");
+  if (!root) return;
+
+  const reduce = typeof window.matchMedia === "function"
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, reduce ? 0 : ms));
+
+  const pushLine = () => {
+    const line = el("div", { class: "term-line" });
+    root.append(line);
+    while (root.children.length > 12) root.firstElementChild.remove();
+    return line;
+  };
+
+  const run = async () => {
+    do {
+      root.replaceChildren();
+      for (const entry of TERMINAL_SCRIPT) {
+        const line = pushLine();
+        if (entry.kind === "cmd") {
+          line.append(el("span", { class: "term-prompt" }, ["$ "]));
+          const text = el("span", { class: "term-cmd" });
+          line.append(text);
+          if (reduce) text.textContent = entry.text;
+          else {
+            for (const char of entry.text) {
+              text.textContent += char;
+              await sleep(18);
+            }
+          }
+          const caret = el("span", { class: "term-caret" });
+          line.append(caret);
+          await sleep(420);
+          caret.remove();
+        } else {
+          line.append(el("span", { class: entry.kind === "ok" ? "term-ok" : "term-out" }, [entry.text]));
+          await sleep(240);
+        }
+      }
+      const caret = el("div", { class: "term-line" }, [
+        el("span", { class: "term-prompt" }, ["$ "]),
+        el("span", { class: "term-caret" }),
+      ]);
+      root.append(caret);
+      while (root.children.length > 12) root.firstElementChild.remove();
+      await sleep(5200);
+    } while (!reduce);
+  };
+
+  run();
 }
 
 /* ---------- 开服代码块 ---------- */
