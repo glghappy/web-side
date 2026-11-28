@@ -411,6 +411,9 @@ button { font-family: inherit; }
   color: var(--muted);
 }
 
+.product-head__desc a { color: var(--blue); }
+.product-head__desc a:hover { text-decoration: underline; }
+
 .product-head__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.5rem; }
 .product-head__actions .btn { font-size: 0.9rem; padding: 0.3rem 1.1rem; }
 
